@@ -163,3 +163,71 @@ export function findStudentIdFromSession(controlUserSessionId: string): number {
 
     return findStudentId.controlUserSession.studentId;
 }
+
+export function courseIdGen(): number {
+    const timeid: number = Date.now() / 10000;
+    let countid: number = Math.floor(timeid);
+    const id: number[] = getData().courseArray.map(i => i.course.courseId);
+    while (id.includes(countid)) {
+        countid += 1;
+    }
+
+    return countid;
+}
+
+export function courseNameValidity(courseName: string): boolean {
+    if (courseName.length > 40) {
+        return false;
+    } else if (!/^[A-Za-z' -]+$/.test(courseName)) {
+        return false;
+    }
+
+    return true;
+}
+
+export function courseCodeValidity(courseCode: string): boolean {
+    if (courseCode.length > 10) {
+        return false;
+    } else if (!/^[A-Za-z0-9]+$/.test(courseCode)) {
+        return false;
+    }
+
+    return true;
+}
+
+export function courseCreditValidity(courseCredit: number): boolean {
+    if (!Number.isFinite(courseCredit) || courseCredit < 0) {
+        return false;
+    }
+
+    return true;
+}
+
+export function finalGradeValidity(finalGrade: number | null): boolean {
+    if (finalGrade == null) {
+        return true;
+    }
+
+    if (!Number.isFinite(finalGrade) || finalGrade < 0 || finalGrade > 100) {
+        return false;
+    }
+
+    return true;
+}
+ 
+export function courseDescriptionValidity(courseDescription: string): boolean {
+
+    if (courseDescription.length > 300) {
+        return false;
+    }
+
+    return true;
+}
+
+export function courseRequirementValidity(courseRequirement: string): boolean {
+    if (courseRequirement.length > 300) {
+        return false;
+    }
+
+    return true;
+}

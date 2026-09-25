@@ -22,6 +22,17 @@ export interface StudentAuth {
     numFailedPasswordsSinceLastLogin: number;
 }
 
+export interface Course {
+  courseId: number;
+  studentId: number;
+  courseName: string;
+  courseCode: string;
+  courseCredit: number;
+  finalGrade: number | null;
+  courseDescription: string;
+  courseRequirement: string;
+}
+
 // controlUserSessionId aim to gain the web string id
 // studentId is the id of student
 export interface Session {
@@ -33,6 +44,7 @@ export interface DataStore {
     studentArray: {student: Student}[];
     StudentAuthArray: {studentAuth: StudentAuth}[];
     controlUserSessionsArray: {controlUserSession: Session }[];
+    courseArray: {course: Course}[];
 }
 
 // data build
@@ -40,7 +52,8 @@ export interface DataStore {
 let data: DataStore = {
     studentArray: [],
     controlUserSessionsArray: [],
-    StudentAuthArray: []
+    StudentAuthArray: [],
+    courseArray: []
 }
 
 const databaseFileName = 'database.json';
