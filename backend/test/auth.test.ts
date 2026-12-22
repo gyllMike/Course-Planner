@@ -20,6 +20,7 @@ beforeEach(() => {
     studentArray: [],
     StudentAuthArray: [],
     controlUserSessionsArray: [],
+    courseArray: [],
   });
 });
 

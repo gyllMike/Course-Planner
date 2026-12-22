@@ -1,5 +1,3 @@
-import { boundedChannel } from "diagnostics_channel";
-
 const SERVER_URL = 'http://localhost:3000';
 const TIMEOUT_MS = 5 * 1000;
 
@@ -180,3 +178,47 @@ export async function requestAdminAuthLogout(controlUserSessionId: string) {
         body: await res.json(),
     };
 }
+
+/**
+* Send POST '/v1/admin/courses/create'  
+ * 
+ *
+ * @param controlUserSessionId 
+ * @param courseName 
+ * @param courseCode 
+ * @param courseCredit 
+ * @param finalGrade 
+ * @param courseDescription 
+ * @param courseRequirement 
+ * @returns The HTTP status code and leith response body
+ */
+export async function requestCourseCreate(
+        controlUserSessionId: string,
+        courseName:string, 
+        courseCode: string, 
+        courseCredit: number, 
+        finalGrade: number | null,
+        courseDescription: string,
+        courseRequirement: string
+    ) {
+    const res = await fetch(SERVER_URL + '/v1/admin/courses/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', controlUserSessionId, },
+        body: JSON.stringify({
+            courseName,
+            courseCode,
+            courseCredit,
+            finalGrade,
+            courseDescription,
+            courseRequirement,
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+
+    return {
+        statusCode: res.status,
+        body: await res.json(),
+    };
+}
+
+

@@ -2,6 +2,7 @@ import express from "express";
 import { adminAuthLogin, adminAuthLogout, adminAuthRegister, adminStudentUserDetails, adminStudentUserDetailsUpdate, adminStudentUserPasswordUpdate } from "./auth.js";
 import createHttpError from "http-errors";
 import { findStudentIdFromSession } from "./helper.js";
+import { courseCreate } from "./course.js";
 
 const app = express();
 const PORT = 3000;
@@ -222,6 +223,54 @@ app.post('/v1/admin/auth/logout', (req, res) => {
     throw createHttpError(401, 'Missing controlUserSessionid');
   }
   const result = adminAuthLogout(controlUserSessionId);
+  res.status(200).json(result);
+});
+
+
+/**
+ * POST /v1/admin/course/create
+ * 
+ * create a course
+ */
+app.post('/v1/admin/courses/create', (req, res) => {
+
+  const controlUserSessionId = req.header('controlUserSessionId');
+  if (!controlUserSessionId) {
+    throw createHttpError(401, 'Missing controlUserSessionid');
+  }
+  const studentId = findStudentIdFromSession(controlUserSessionId);
+
+  const {
+    courseName,
+    courseCode,
+    courseCredit,
+    finalGrade,
+    courseDescription,
+    courseRequirement
+  } = req.body ?? {};
+
+  if (typeof courseName !== 'string') {
+    throw createHttpError(400, 'Invalid courseName');
+  }
+
+  if (typeof courseCode !== 'string') {
+    throw createHttpError(400, 'Invalid courseCode');
+  }
+
+  if (typeof courseDescription !== 'string') {
+    throw createHttpError(400, 'Invalid courseDescription');
+  }
+
+  if (typeof courseRequirement !== 'string') {
+    throw createHttpError(400, 'Invalid courseRequirement');
+  }
+
+  if ('studentId' in req.body || 'courseId' in req.body) {
+    throw createHttpError(400, 'Cannot supply studentId or courseId');
+  }
+
+  const result = courseCreate(studentId, courseName, courseCode, courseCredit, finalGrade, courseDescription, courseRequirement);
+
   res.status(200).json(result);
 });
 

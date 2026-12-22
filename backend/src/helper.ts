@@ -204,7 +204,7 @@ export function courseCreditValidity(courseCredit: number): boolean {
 }
 
 export function finalGradeValidity(finalGrade: number | null): boolean {
-    if (finalGrade == null) {
+    if (finalGrade === null) {
         return true;
     }
 
