@@ -1,5 +1,5 @@
-import { requestCourseCreate, requestCourseList, requestAdminAuthLogout } from '../src/requestHelpers.js';
-import { courseCreate, courseList } from '../src/course.js';
+import { requestCourseCreate, requestCourseList, requestCourseInfo, requestAdminAuthLogout } from '../src/requestHelpers.js';
+import { courseCreate, courseList, courseInfo } from '../src/course.js';
 import { adminAuthRegister } from '../src/auth.js';
 import { getData, setData } from '../src/dataStore.js';
 import { findStudentIdFromSession } from '../src/helper.js';
@@ -634,5 +634,161 @@ describe('GET /v1/admin/courses/list - HTTP layer via requestHelper', () => {
         const response = await requestCourseList(controlUserSessionId);
         expect(response.statusCode).toBe(401);
         expect(response.body).toHaveProperty('error', expect.any(String));
+    });
+});
+
+// Test function courseInfo
+describe('courseInfo tests', () => {
+    let studentId: number;
+    let courseId: number;
+    let firstCourseId: number;
+
+    beforeEach(async () => {
+        const register = await adminAuthRegister(
+            'z5678705@unsw.edu.au', 'abc123~!@', 'Alan', 'Guo', 'Computer Science', 20, 'UNSW'
+        );
+        studentId = findStudentIdFromSession(register.controlUserSessionId);
+        firstCourseId = courseCreate(studentId, 'Programming', 'COMP1511', 6, null, '', '').courseId;
+        courseId = courseCreate(
+            studentId, 'Data Structures', 'COMP2521', 6, 79, 'Trees and graphs', 'Complete COMP1511'
+        ).courseId;
+    });
+
+    test('returns full details for the requested course', () => {
+        const result = courseInfo(studentId, courseId);
+        expect(result).toEqual({
+            courses: {
+                courseId: courseId,
+                courseCode: 'COMP2521',
+                courseName: 'Data Structures',
+                courseCredit: 6,
+                finalGrade: 79,
+                courseDescription: 'Trees and graphs',
+                courseRequirement: 'Complete COMP1511',
+            },
+        });
+    });
+
+    test('returns null grade and empty description and requirement', () => {
+        const result = courseInfo(studentId, firstCourseId);
+        expect(result).toMatchObject({
+            courses: {
+                courseId: firstCourseId,
+                finalGrade: null,
+                courseDescription: '',
+                courseRequirement: '',
+            },
+        });
+    });
+
+    test('denies access to another student even with the same course code', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const otherId = findStudentIdFromSession(other.controlUserSessionId);
+        courseCreate(otherId, 'Data Structures', 'COMP2521', 6, 95, '', '');
+        expect(() => courseInfo(otherId, courseId)).toThrow('course not found');
+    });
+
+    test('throws for invalid studentId', () => {
+        expect(() => courseInfo(-1, courseId)).toThrow('Invalid studentId');
+    });
+
+    test('throws for a course that does not exist', () => {
+        expect(() => courseInfo(studentId, courseId + 1)).toThrow('course not found');
+    });
+});
+
+// Test GET /v1/admin/courses/:courseId
+describe('GET /v1/admin/courses/:courseId - HTTP layer via requestHelper', () => {
+    let studentId: number;
+    let courseId: number;
+    let firstCourseId: number;
+    let controlUserSessionId: string;
+
+    beforeEach(async () => {
+        const register = await adminAuthRegister(
+            'z5678705@unsw.edu.au', 'abc123~!@', 'Alan', 'Guo', 'Computer Science', 20, 'UNSW'
+        );
+        controlUserSessionId = register.controlUserSessionId;
+        studentId = findStudentIdFromSession(register.controlUserSessionId);
+        firstCourseId = courseCreate(studentId, 'Programming', 'COMP1511', 6, null, '', '').courseId;
+        courseId = courseCreate(
+            studentId, 'Data Structures', 'COMP2521', 6, 79, 'Trees and graphs', 'Complete COMP1511'
+        ).courseId;
+    });
+
+    test('returns full details for the requested course', async () => {
+        const result = await requestCourseInfo(controlUserSessionId, courseId);
+        expect(result.statusCode).toBe(200);
+        expect(result.body).toEqual({
+            courses: {
+                courseId: courseId,
+                courseCode: 'COMP2521',
+                courseName: 'Data Structures',
+                courseCredit: 6,
+                finalGrade: 79,
+                courseDescription: 'Trees and graphs',
+                courseRequirement: 'Complete COMP1511',
+            },
+        });
+    });
+
+    test('returns null grade and empty description and requirement', async () => {
+        const result = await requestCourseInfo(controlUserSessionId, firstCourseId);
+        expect(result.statusCode).toBe(200);
+        expect(result.body).toMatchObject({
+            courses: {
+                courseId: firstCourseId,
+                finalGrade: null,
+                courseDescription: '',
+                courseRequirement: '',
+            },
+        });
+    });
+
+    test('denies access to another student even with the same course code', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const otherId = findStudentIdFromSession(other.controlUserSessionId);
+        courseCreate(otherId, 'Data Structures', 'COMP2521', 6, 95, '', '');
+        const response = await requestCourseInfo(other.controlUserSessionId, courseId);
+        expect(response.statusCode).toBe(404);
+        expect(response.body).toEqual({ error: 'course not found' });
+    });
+
+    test('returns 401 for missing session', async () => {
+        const response = await requestCourseInfo('', courseId);
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+    });
+
+    test('returns 401 for invalid session', async () => {
+        const response = await requestCourseInfo('-1', courseId);
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+    });
+
+    test('returns 401 for logged out session', async () => {
+        await requestAdminAuthLogout(controlUserSessionId);
+        const response = await requestCourseInfo(controlUserSessionId, courseId);
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+    });
+
+    test('returns 401 for missing student', async () => {
+        const data = getData();
+        data.studentArray = [];
+        setData(data);
+        const response = await requestCourseInfo(controlUserSessionId, courseId);
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+    });
+
+    test('returns 404 for missing course', async () => {
+        const response = await requestCourseInfo(controlUserSessionId, courseId + 1);
+        expect(response.statusCode).toBe(404);
+        expect(response.body).toEqual({ error: 'course not found' });
     });
 });

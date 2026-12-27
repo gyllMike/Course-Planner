@@ -1,8 +1,8 @@
-import express from "express";
+import express, { raw } from "express";
 import { adminAuthLogin, adminAuthLogout, adminAuthRegister, adminStudentUserDetails, adminStudentUserDetailsUpdate, adminStudentUserPasswordUpdate } from "./auth.js";
 import createHttpError from "http-errors";
 import { findStudentIdFromSession } from "./helper.js";
-import { courseCreate, courseList } from "./course.js";
+import { courseCreate, courseInfo, courseList } from "./course.js";
 
 const app = express();
 const PORT = 3000;
@@ -288,6 +288,23 @@ app.get('/v1/admin/courses/list', (req, res) => {
 
   res.status(200).json(result);
 });
+
+app.get('/v1/admin/courses/:courseId', (req, res) => {
+  const controlUserSessionId = req.header('controlUserSessionId');
+
+  if (!controlUserSessionId) {
+    throw createHttpError(401, 'Missing controlUserSessionid');
+  }
+
+  const studentId = findStudentIdFromSession(controlUserSessionId);
+
+  const rawCourseId = req.params.courseId
+  const courseId = Number(rawCourseId);
+
+  const result = courseInfo(studentId, courseId);
+
+  res.status(200).json(result);
+})
 
 ///////////////////////////////////////////////////////////////////////////////
 // dealing none route

@@ -112,3 +112,48 @@ export function courseList(studentId: number): {
 
     return { courses: courseInfo };
 }
+
+
+/**
+ * 
+ * @param studentId 
+ * @param courseId 
+ * @returns 
+ */
+export function courseInfo(studentId: number, courseId: number): {courses:
+    {
+        courseId: number;
+        courseCode: string;
+        courseName: string;
+        courseCredit: number;
+        finalGrade: number | null;
+        courseDescription: string;
+        courseRequirement: string;
+    }
+} {
+    const data = getData();
+
+
+    const ifStuExist = data.studentArray.some(f => f.student.studentId === studentId);
+    if (!ifStuExist) {
+        throw createHttpError(401, 'Invalid studentId');
+    }
+
+    const courseInfo = data.courseArray.find(f => f.course.studentId === studentId && f.course.courseId === courseId);
+    if (!courseInfo) {
+        throw createHttpError(404, 'course not found');
+    }
+
+    return {
+        courses:
+        {
+            courseId: courseId,
+            courseCode: courseInfo.course.courseCode,
+            courseName: courseInfo.course.courseName,
+            courseCredit: courseInfo.course.courseCredit,
+            finalGrade: courseInfo.course.finalGrade,
+            courseDescription: courseInfo.course.courseDescription,
+            courseRequirement: courseInfo.course.courseRequirement,
+        },
+    };
+}

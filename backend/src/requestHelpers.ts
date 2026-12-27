@@ -235,4 +235,15 @@ export async function requestCourseList(controlUserSessionId: string) {
     };
 }
 
+export async function requestCourseInfo(controlUserSessionId : string, courseId: number) {
+    const res = await fetch(`${SERVER_URL}/v1/admin/courses/${courseId}`, {
+        method: 'GET',
+        headers: { controlUserSessionId },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
 
+    return {
+        statusCode: res.status,
+        body: await res.json(),
+    };
+} 
