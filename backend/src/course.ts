@@ -78,3 +78,37 @@ export function courseCreate(
 
     return {courseId: courseId};
 }
+
+/**
+ * 
+ * @param studentId 
+ * @returns An An object containing the courseId, course code, course name, course credit, final grade
+ */
+export function courseList(studentId: number): {
+    courses: {
+        courseId: number;
+        courseCode: string;
+        courseName: string;
+        courseCredit: number;
+        finalGrade: number | null;
+    }[];
+} {
+
+    const data = getData();
+    const studentExists = data.studentArray.some(f => f.student.studentId === studentId);
+    if (!studentExists) {
+        throw createHttpError(401, 'Invalid studentId');
+    }
+
+    const courseInfo = data.courseArray
+    .filter(f => f.course.studentId === studentId)
+    .map(f => ({
+        courseId: f.course.courseId,
+        courseCode: f.course.courseCode,
+        courseName: f.course.courseName,
+        courseCredit: f.course.courseCredit,
+        finalGrade: f.course.finalGrade,
+    }));
+
+    return { courses: courseInfo };
+}

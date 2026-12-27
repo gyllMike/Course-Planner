@@ -2,7 +2,7 @@ import express from "express";
 import { adminAuthLogin, adminAuthLogout, adminAuthRegister, adminStudentUserDetails, adminStudentUserDetailsUpdate, adminStudentUserPasswordUpdate } from "./auth.js";
 import createHttpError from "http-errors";
 import { findStudentIdFromSession } from "./helper.js";
-import { courseCreate } from "./course.js";
+import { courseCreate, courseList } from "./course.js";
 
 const app = express();
 const PORT = 3000;
@@ -270,6 +270,21 @@ app.post('/v1/admin/courses/create', (req, res) => {
   }
 
   const result = courseCreate(studentId, courseName, courseCode, courseCredit, finalGrade, courseDescription, courseRequirement);
+
+  res.status(200).json(result);
+});
+
+
+app.get('/v1/admin/courses/list', (req, res) => {
+  const controlUserSessionId = req.header('controlUserSessionId');
+
+  if (!controlUserSessionId) {
+    throw createHttpError(401, 'Missing controlUserSessionid');
+  }
+
+  const studentId = findStudentIdFromSession(controlUserSessionId);
+
+  const result = courseList(studentId);
 
   res.status(200).json(result);
 });

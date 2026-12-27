@@ -222,3 +222,17 @@ export async function requestCourseCreate(
 }
 
 
+export async function requestCourseList(controlUserSessionId: string) {
+    const res = await fetch(SERVER_URL + '/v1/admin/courses/list', {
+        method: 'GET',
+        headers: { controlUserSessionId },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+
+    return {
+        statusCode: res.status,
+        body: await res.json(),
+    };
+}
+
+
