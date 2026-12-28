@@ -1,3 +1,5 @@
+import type { CourseUpdate } from "./dataStore.js";
+
 const SERVER_URL = 'http://localhost:3000';
 const TIMEOUT_MS = 5 * 1000;
 
@@ -235,7 +237,7 @@ export async function requestCourseList(controlUserSessionId: string) {
     };
 }
 
-export async function requestCourseInfo(controlUserSessionId : string, courseId: number) {
+export async function requestCourseInfo(controlUserSessionId: string, courseId: number) {
     const res = await fetch(`${SERVER_URL}/v1/admin/courses/${courseId}`, {
         method: 'GET',
         headers: { controlUserSessionId },
@@ -246,4 +248,18 @@ export async function requestCourseInfo(controlUserSessionId : string, courseId:
         statusCode: res.status,
         body: await res.json(),
     };
-} 
+}
+
+export async function requestCourseInfoUpdate(controlUserSessionId: string, courseId: number, updates: CourseUpdate) {
+    const res = await fetch(`${SERVER_URL}/v1/admin/courses/${courseId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', controlUserSessionId, },
+        body: JSON.stringify(updates),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+
+    return {
+        statusCode: res.status,
+        body: await res.json(),
+    };
+}

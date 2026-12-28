@@ -1,4 +1,4 @@
-import { getData, setData, type DataStore } from "./dataStore.js";
+import { getData, setData, type CourseUpdate, type DataStore } from "./dataStore.js";
 import { courseCodeValidity, courseCreditValidity, courseDescriptionValidity, courseIdGen, courseNameValidity, courseRequirementValidity, finalGradeValidity } from "./helper.js";
 import createHttpError from 'http-errors';
 
@@ -133,7 +133,6 @@ export function courseInfo(studentId: number, courseId: number): {courses:
 } {
     const data = getData();
 
-
     const ifStuExist = data.studentArray.some(f => f.student.studentId === studentId);
     if (!ifStuExist) {
         throw createHttpError(401, 'Invalid studentId');
@@ -156,4 +155,151 @@ export function courseInfo(studentId: number, courseId: number): {courses:
             courseRequirement: courseInfo.course.courseRequirement,
         },
     };
+}
+
+export function courseInfoUpdate(
+    studentId: number, 
+    courseId: number, 
+    updates: CourseUpdate
+): Record<string, never> {
+
+    const data = getData();
+
+    const allowedFields = [
+        'courseName',
+        'courseCode',
+        'courseCredit',
+        'finalGrade',
+        'courseDescription',
+        'courseRequirement'
+    ];
+
+    if (typeof updates !== 'object' ||
+        updates === null ||
+        Array.isArray(updates)) {
+        throw createHttpError(400, 'Invalid updates');
+    }
+
+    // 获取对象中的所有属性名称，fields 为一个数组
+    const fields = Object.keys(updates);
+    if (fields.length === 0) {
+        throw createHttpError(400, 'No fields provided');
+    }
+
+    // 遍历fields， 检查数组中包含的元素是否合规: 必须是allow fields的元素
+    const hasInvalidField = fields.some(field => !allowedFields.includes(field));
+
+    if (hasInvalidField) {
+        throw createHttpError(400, 'Invalid field');
+    }
+
+    const ifStuExist = data.studentArray.some(f => f.student.studentId === studentId);
+    if (!ifStuExist) {
+        throw createHttpError(401, 'Invalid studentId');
+    }
+
+    const courseInfo = data.courseArray.find(f => f.course.studentId === studentId && f.course.courseId === courseId);
+    if (!courseInfo) {
+        throw createHttpError(404, 'course not found');
+    }
+
+    const updatedCourse = { ...courseInfo.course}
+
+    if (updates.courseName !== undefined) {
+        if (typeof updates.courseName !== 'string') {
+            throw createHttpError(400, 'Invalid course name');
+        }
+
+        const name = updates.courseName.trim();
+
+        if (!courseNameValidity(name)) {
+            throw createHttpError(400, 'Invalid course name');
+        }
+
+        updatedCourse.courseName = name;
+    }
+
+    if (updates.courseCode !== undefined) {
+        if (typeof updates.courseCode !== 'string') {
+            throw createHttpError(400, 'Invalid course code');
+        }
+
+        const code = updates.courseCode.trim().toUpperCase();
+
+        if (!courseCodeValidity(code)) {
+            throw createHttpError(400, 'Invalid course code');
+        }
+
+        const isConflic = data.courseArray.some(f => f.course.studentId === studentId
+                                            && f.course.courseId !== courseId
+                                            && f.course.courseCode === code);
+
+        if (isConflic) {
+            throw createHttpError(400, 'course already exist');
+        }
+
+        updatedCourse.courseCode = code;
+    }
+
+    if (updates.courseCredit !== undefined) {
+        if (typeof updates.courseCredit !== 'number') {
+            throw createHttpError(400, 'Invalid course credit');
+        }
+
+        const credit = updates.courseCredit;
+
+        if (!courseCreditValidity(credit)) {
+            throw createHttpError(400, 'Invalid course credit');
+        }
+
+        updatedCourse.courseCredit = credit;
+    }
+
+
+    if (updates.finalGrade !== undefined) {
+        if (updates.finalGrade !== null && typeof updates.finalGrade !== 'number') {
+            throw createHttpError(400, 'Invalid final grade');
+        }
+
+        const grade = updates.finalGrade;
+
+        if (!finalGradeValidity(grade)) {
+            throw createHttpError(400, 'Invalid final grade');
+        }
+
+        updatedCourse.finalGrade = grade;
+    }
+
+    if (updates.courseDescription !== undefined) {
+        if (typeof updates.courseDescription !== 'string') {
+            throw createHttpError(400, 'Invalid courseDescription');
+        }
+
+        const description = updates.courseDescription;
+
+        if (!courseDescriptionValidity(description)) {
+            throw createHttpError(400, 'Invalid course description');
+        }
+
+        updatedCourse.courseDescription = description;
+    }
+
+    if (updates.courseRequirement !== undefined) {
+        if (typeof updates.courseRequirement !== 'string') {
+            throw createHttpError(400, 'Invalid course requirement');
+        }
+
+        const requirement = updates.courseRequirement;
+
+        if (!courseRequirementValidity(requirement)) {
+            throw createHttpError(400, 'Invalid course requirement');
+        }
+
+        updatedCourse.courseRequirement = requirement;
+    }
+
+    courseInfo.course = updatedCourse;
+    setData(data);
+
+    return {};
 }

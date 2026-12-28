@@ -1,5 +1,5 @@
-import { requestCourseCreate, requestCourseList, requestCourseInfo, requestAdminAuthLogout } from '../src/requestHelpers.js';
-import { courseCreate, courseList, courseInfo } from '../src/course.js';
+import { requestCourseCreate, requestCourseList, requestCourseInfo, requestCourseInfoUpdate, requestAdminAuthLogout } from '../src/requestHelpers.js';
+import { courseCreate, courseList, courseInfo, courseInfoUpdate } from '../src/course.js';
 import { adminAuthRegister } from '../src/auth.js';
 import { getData, setData } from '../src/dataStore.js';
 import { findStudentIdFromSession } from '../src/helper.js';
@@ -790,5 +790,388 @@ describe('GET /v1/admin/courses/:courseId - HTTP layer via requestHelper', () =>
         const response = await requestCourseInfo(controlUserSessionId, courseId + 1);
         expect(response.statusCode).toBe(404);
         expect(response.body).toEqual({ error: 'course not found' });
+    });
+});
+
+// Test function courseInfoUpdate
+describe('courseInfoUpdate tests', () => {
+    let studentId: number;
+    let courseId: number;
+
+    beforeEach(async () => {
+        const register = await adminAuthRegister(
+            'z5678705@unsw.edu.au', 'abc123~!@', 'Alan', 'Guo', 'Computer Science', 20, 'UNSW'
+        );
+        studentId = findStudentIdFromSession(register.controlUserSessionId);
+        courseId = courseCreate(studentId, 'Programming', 'COMP1511', 6, 79, 'Basics', 'None').courseId;
+    });
+
+    test('updates one field and keeps all other details', () => {
+        const result = courseInfoUpdate(studentId, courseId, { finalGrade: 0 });
+        expect(result).toEqual({});
+        expect(courseInfo(studentId, courseId).courses).toEqual({
+            courseId,
+            courseName: 'Programming',
+            courseCode: 'COMP1511',
+            courseCredit: 6,
+            finalGrade: 0,
+            courseDescription: 'Basics',
+            courseRequirement: 'None',
+        });
+    });
+
+    test('updates multiple fields and clears optional details', () => {
+        courseInfoUpdate(studentId, courseId, {
+            courseName: '  Data Structures  ',
+            courseCode: ' comp2521 ',
+            courseCredit: 12,
+            finalGrade: null,
+            courseDescription: '',
+            courseRequirement: '',
+        });
+        expect(courseInfo(studentId, courseId).courses).toEqual({
+            courseId,
+            courseName: 'Data Structures',
+            courseCode: 'COMP2521',
+            courseCredit: 12,
+            finalGrade: null,
+            courseDescription: '',
+            courseRequirement: '',
+        });
+    });
+
+    test('allows the current course code in lowercase', () => {
+        courseInfoUpdate(studentId, courseId, { courseCode: 'comp1511' });
+        expect(courseInfo(studentId, courseId).courses.courseCode).toBe('COMP1511');
+    });
+
+    test('rejects a duplicate code belonging to the same student', () => {
+        courseCreate(studentId, 'Data Structures', 'COMP2521', 6, null, '', '');
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, { courseCode: ' comp2521 ' }))
+            .toThrow('course already exist');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('allows a code belonging to another student without changing their course', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const otherId = findStudentIdFromSession(other.controlUserSessionId);
+        const otherCourse = courseCreate(otherId, 'Data Structures', 'COMP2521', 6, null, '', '');
+        const before = courseInfo(otherId, otherCourse.courseId);
+        courseInfoUpdate(studentId, courseId, { courseCode: 'COMP2521' });
+        expect(courseInfo(studentId, courseId).courses.courseCode).toBe('COMP2521');
+        expect(courseInfo(otherId, otherCourse.courseId)).toEqual(before);
+    });
+
+    test('rejects updates to another student\'s course', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const otherId = findStudentIdFromSession(other.controlUserSessionId);
+        expect(() => courseInfoUpdate(otherId, courseId, { finalGrade: 100 })).toThrow('course not found');
+        expect(courseInfo(studentId, courseId).courses.finalGrade).toBe(79);
+    });
+
+    test('rejects invalid studentId', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(-1, courseId, { finalGrade: 85 }))
+            .toThrow('Invalid studentId');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects missing course', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId + 1, { finalGrade: 85 }))
+            .toThrow('course not found');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects empty updates', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, {}))
+            .toThrow('No fields provided');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects changing studentId', () => {
+        const updates = { studentId: -1, finalGrade: 90 };
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, updates))
+            .toThrow('Invalid field');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects changing courseId', () => {
+        const updates = { courseId: -1, finalGrade: 90 };
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, updates))
+            .toThrow('Invalid field');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects invalid name', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, { courseName: '   ' }))
+            .toThrow('Invalid course name');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects invalid code', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, { courseCode: 'COMP@' }))
+            .toThrow('Invalid course code');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects invalid credit', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, { courseCredit: -1 }))
+            .toThrow('Invalid course credit');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects invalid grade', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, { finalGrade: 101 }))
+            .toThrow('Invalid final grade');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects invalid description', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, { courseDescription: 'a'.repeat(301) }))
+            .toThrow('Invalid course description');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects all changes when the last field is invalid', () => {
+        const before = getData().courseArray;
+        expect(() => courseInfoUpdate(studentId, courseId, { courseName: 'Changed', courseRequirement: 'a'.repeat(301) }))
+            .toThrow('Invalid course requirement');
+        expect(getData().courseArray).toEqual(before);
+    });
+});
+
+// Test PATCH /v1/admin/courses/:courseId - HTTP layer via requestHelper
+describe('PATCH /v1/admin/courses/:courseId - HTTP layer via requestHelper', () => {
+    let controlUserSessionId: string;
+    let courseId: number;
+
+    beforeEach(async () => {
+        const register = await adminAuthRegister(
+            'z5678705@unsw.edu.au', 'abc123~!@', 'Alan', 'Guo', 'Computer Science', 20, 'UNSW'
+        );
+        controlUserSessionId = register.controlUserSessionId;
+        const studentId = findStudentIdFromSession(controlUserSessionId);
+        courseCreate(studentId, 'Programming', 'COMP1511', 6, null, '', '');
+        courseId = courseCreate(studentId, 'Data Structures', 'COMP2521', 6, 79, 'Trees', 'COMP1511').courseId;
+    });
+
+    test('returns 200 and changes only the requested field', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { finalGrade: 0 });
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({});
+
+        const details = await requestCourseInfo(controlUserSessionId, courseId);
+        expect(details.statusCode).toBe(200);
+        expect(details.body.courses).toEqual({
+            courseId,
+            courseName: 'Data Structures',
+            courseCode: 'COMP2521',
+            courseCredit: 6,
+            finalGrade: 0,
+            courseDescription: 'Trees',
+            courseRequirement: 'COMP1511',
+        });
+        expect(getData().courseArray[0]).toEqual(before[0]);
+    });
+
+    test('returns 200 for multiple changes including cleared fields', async () => {
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, {
+            courseName: '  Algorithms  ',
+            courseCode: ' comp3121 ',
+            courseCredit: 12,
+            finalGrade: null,
+            courseDescription: '',
+            courseRequirement: '',
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({});
+
+        const details = await requestCourseInfo(controlUserSessionId, courseId);
+        expect(details.statusCode).toBe(200);
+        expect(details.body.courses).toEqual({
+            courseId,
+            courseName: 'Algorithms',
+            courseCode: 'COMP3121',
+            courseCredit: 12,
+            finalGrade: null,
+            courseDescription: '',
+            courseRequirement: '',
+        });
+    });
+
+    test('returns 401 for missing session', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate('', courseId, { finalGrade: 90 });
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 401 for invalid session', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate('invalid', courseId, { finalGrade: 90 });
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 401 for logged out session', async () => {
+        const logout = await requestAdminAuthLogout(controlUserSessionId);
+        expect(logout.statusCode).toBe(200);
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { finalGrade: 90 });
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 401 for missing student', async () => {
+        const data = getData();
+        data.studentArray = [];
+        setData(data);
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { finalGrade: 90 });
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 404 for another student accessing the course', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(other.controlUserSessionId, courseId, { finalGrade: 90 });
+        expect(response.statusCode).toBe(404);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 404 for missing course', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId + 1, { finalGrade: 90 });
+        expect(response.statusCode).toBe(404);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for fractional courseId', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId + 0.5, { finalGrade: 90 });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for unsafe courseId', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, Number.MAX_SAFE_INTEGER + 1, { finalGrade: 90 });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for empty updates', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, {});
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for duplicate normalised code', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { courseCode: ' comp1511 ' });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for invalid grade', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { finalGrade: 101 });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for negative credit', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { courseCredit: -1 });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for blank name', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { courseName: '   ' });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for invalid code', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { courseCode: 'COMP@' });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for long description', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { courseDescription: 'a'.repeat(301) });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for invalid requirement without saving earlier changes', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseInfoUpdate(controlUserSessionId, courseId, { courseName: 'Changed', courseRequirement: 'a'.repeat(301) });
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    // Send invalid JSON field types and forbidden fields directly, outside the typed helper.
+    test.each([
+        ['studentId', { studentId: 1, finalGrade: 90 }],
+        ['courseId', { courseId: 1, finalGrade: 90 }],
+        ['unknown field', { notes: 'Extra' }],
+        ['array body', []],
+        ['string credit', { courseCredit: '6' }],
+        ['string grade', { finalGrade: '90' }],
+        ['numeric name', { courseName: 123 }],
+        ['numeric code', { courseCode: 123 }],
+        ['null description', { courseDescription: null }],
+        ['null requirement', { courseRequirement: null }],
+    ])('returns 400 for %s', async (_label, updates) => {
+        const before = getData().courseArray;
+        const response = await fetch(`http://localhost:3000/v1/admin/courses/${courseId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', controlUserSessionId },
+            body: JSON.stringify(updates),
+            signal: AbortSignal.timeout(5000),
+        });
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
     });
 });

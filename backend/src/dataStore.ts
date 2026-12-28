@@ -33,6 +33,9 @@ export interface Course {
   courseRequirement: string;
 }
 
+// omit: Its purpose is to exclude specified properties from a type.
+export type CourseUpdate = Partial<Omit<Course, 'courseId' | 'studentId'>>;
+
 // controlUserSessionId aim to gain the web string id
 // studentId is the id of student
 export interface Session {
