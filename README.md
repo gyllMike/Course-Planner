@@ -1,142 +1,109 @@
 # Course Planner
 
-Course Planner helps students keep a private record of their courses, credits, requirements and grades. Students can add a course before results are released and record their grade later without re-entering the other details.
+Course Planner helps students track their courses, credits, requirements and grades. A student can add a course while results are pending, then record a grade without re-entering the course details.
 
-Students will be able to search for courses, build a personalised study plan across terms and academic years, and move or remove courses as their degree plan changes. The project also aims to build a reusable course catalogue so that course information does not need to be entered repeatedly.
+**Milestone 3 is underway.** The Express API supports student accounts and personal courses across 11 endpoints. The React frontend runs independently and currently displays a starter page with a counter. Connecting it to the API is the next stage of development.
 
-## Project Status
+[Getting started](#getting-started) · [Checks and tests](#checks-and-tests) · [Roadmap](#roadmap) · [Account API](#account-api) · [Personal course API](#personal-course-api)
 
-**Milestone 2 is complete.** The backend now supports student accounts and personal course management.
+## Getting started
 
-### Milestone 1 · Student accounts (complete)
-
-- Student registration with input validation
-- Secure password hashing with bcrypt
-- Student login and password verification
-- Retrieval of authenticated student details
-- Updating authenticated student details with input validation
-- School information in student registration and profile details
-- Secure student password updates with password history checks
-- Student logout with session invalidation
-- UUID-based authenticated sessions
-- JSON file persistence for local development
-- Complete authentication and session-management REST API
-- Unit and HTTP integration tests for authentication
-
-### Milestone 2 · Personal course management (complete)
-
-- Students can create, list, view, update and delete their own courses through the [personal course API](#personal-course-api).
-- Course codes are unique per student, ignoring case. Two students can independently record the same course.
-- Partial updates preserve omitted fields. If validation fails, the entire update is rejected.
-- Unit and HTTP tests cover all five operations, including ownership checks and failed requests. At the end of Milestone 2, all 214 account and course tests passed.
-
-### Planned next
-
-- Course catalogue and course search
-- Personal study plans grouped by year and term
-- Adding courses to a study plan
-- Moving courses between terms
-- Removing or replacing planned courses
-- Frontend interface for viewing and editing a plan
-
-## MVP Scope
-
-The first usable version of Course Planner will allow a student to:
-
-1. Register and log in.
-2. Create and browse personal course records.
-3. Add a course to a year and term in their study plan.
-4. Move a planned course to another term.
-5. Remove a course from their plan.
-6. Return later and retrieve the saved plan.
-
-More advanced features, such as community-contributed course data, prerequisite checking, a relational database, CI/CD and deployment, will be considered after the MVP is complete.
-
-## Tech Stack
-
-### Backend
-
-- Node.js
-- TypeScript
-- Express
-- bcrypt for password hashing
-- UUID for session identifiers
-- Validator for email validation
-- JSON file storage during early development
-
-### Testing
-
-- Vitest
-- Node.js `fetch` for HTTP integration tests
+Use Node.js 22.13+ on the 22.x line or Node.js 24 with npm. The frontend and backend each have their own dependencies. Start each command block from the repository root in a separate terminal. Run `npm ci` on first setup and whenever the corresponding lockfile changes.
 
 ### Frontend
 
-Frontend development has not started yet. The intended frontend will provide a visual study-plan editor for courses, terms and academic years.
-
-## Project Structure
-
-```text
-Course-Planner/
-├── backend/
-│   ├── src/
-│   │   ├── auth.ts             # Authentication business logic
-│   │   ├── course.ts           # Personal course management and ownership checks
-│   │   ├── dataStore.ts        # Data types and JSON persistence
-│   │   ├── helper.ts           # Validation and ID helpers
-│   │   ├── requestHelpers.ts   # HTTP helpers used by integration tests
-│   │   └── server.ts           # Express server and API routes
-│   ├── test/
-│   │   ├── auth.test.ts        # Authentication unit and HTTP tests
-│   │   └── course.test.ts      # Course unit and HTTP tests
-│   ├── package.json
-│   └── tsconfig.json
-├── frontend/                   # Reserved for frontend development
-└── README.md
-```
-
-## Getting Started
-
-### Requirements
-
-- Node.js 18 or later
-- npm
-
-### Install dependencies
-
-```bash
-cd backend
-npm install
-```
-
-### Start the backend server
-
-```bash
+```sh
+cd frontend
+npm ci
 npm run dev
 ```
 
-The API will run at:
+Open the local URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). Click the counter to check that React is responding. The starter page works with the backend stopped.
 
-```text
-http://localhost:3000
+### Backend
+
+```sh
+cd backend
+npm ci
+npm run dev
 ```
 
-### Run tests
+Open [http://localhost:3000](http://localhost:3000). The server should return `{"message":"UNSW Planner API"}`.
 
-**Back up any local records you want to keep.** Tests reset `backend/database.json` before each case. The test files run sequentially because they share this file.
+To try the API, [register a student](#register-a-student) and copy the returned `controlUserSessionId` into the request header of the same name. A new student's first call to `GET /v1/admin/courses/list` returns `{"courses":[]}`.
 
-Keep `npm run dev` running in one terminal. In a second terminal, run the following from `backend/`:
+## Checks and tests
 
-```bash
+Run each command in the directory shown.
+
+| Directory | Command | Purpose |
+| --- | --- | --- |
+| `frontend/` | `npm run lint` | Check the frontend with ESLint |
+| `frontend/` | `npm run build` | Type-check and build the site into `dist/` |
+| `frontend/` | `npm run preview` | Serve the latest local build after running `npm run build` |
+| `backend/` | `npx tsc --noEmit` | Type-check the backend |
+
+> [!WARNING]
+> Back up any records you want to keep before running backend tests. They reset `backend/database.json` before each case.
+
+Keep the backend running for the HTTP integration tests. In another terminal, start from the repository root and run:
+
+```sh
+cd backend
 npm test
 ```
 
-### Run the TypeScript check
+Vitest runs the test files sequentially because they share the same JSON file. The suite covers authentication, session handling, course ownership, validation and partial updates.
 
-```bash
-npx tsc --noEmit
+## Roadmap
+
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| 1 | Student accounts, authentication and sessions | Complete |
+| 2 | Personal course management | Complete |
+| 3 | React frontend and API integration | In progress |
+| 4 | Study plans organised by academic year and term | Planned |
+| 5 | Shared course catalogue, search and review | Planned |
+| 6 | Database migration and backend architecture | Planned |
+| 7 | CI/CD, deployment and end-to-end testing | Planned |
+
+### Milestone 3 progress
+
+- [x] Set up React, TypeScript and Vite.
+- [ ] Build a course table with sample data and add filtering.
+- [ ] Connect registration, login, logout and the personal course list to the API.
+- [ ] Add course creation, details, editing and deletion.
+- [ ] Test the interface and adapt the layout for smaller screens.
+
+The first study planner will let students assign courses to terms, move or remove them, and reopen their saved plan later.
+
+## Project structure
+
+```text
+Course-Planner/
+├── frontend/
+│   ├── index.html           # HTML entry point
+│   ├── src/
+│   │   ├── main.tsx         # Mounts React in the page
+│   │   ├── App.tsx          # Root component
+│   │   ├── App.css          # Component styles
+│   │   └── index.css        # Global styles
+│   └── vite.config.ts       # Vite and React plugin configuration
+├── backend/
+│   ├── src/
+│   │   ├── server.ts        # Express routes and error handling
+│   │   ├── auth.ts          # Accounts, bcrypt passwords and UUID sessions
+│   │   ├── course.ts        # Course operations and ownership checks
+│   │   ├── dataStore.ts     # Data types and local JSON storage
+│   │   ├── helper.ts        # Validation and ID helpers
+│   │   └── requestHelpers.ts
+│   └── test/                # Vitest unit and HTTP integration tests
+└── README.md
 ```
 
-## API Endpoints
+## Account API
+
+All paths below use `http://localhost:3000` during local development. Registration and login return a session ID. Send it in the `controlUserSessionId` header for all other account and course requests. Logging out invalidates that session.
 
 ### Register a student
 
@@ -302,9 +269,11 @@ Send the `controlUserSessionId` returned by registration or login as a request h
 | PATCH | `/v1/admin/courses/:courseId` | `{}` |
 | DELETE | `/v1/admin/courses/:courseId` | `{}` |
 
+Course codes are unique per student, ignoring case. A pending grade is `null`. A grade of `0` is a recorded result.
+
 ### Create a course
 
-Include all six fields. Use `null` for a pending grade and empty strings for notes you want to fill in later. The server supplies both IDs.
+Include all six fields. Use `null` for a pending grade and empty strings for notes you want to fill in later. The server generates the course ID and identifies the student from the session.
 
 ```json
 {
@@ -341,7 +310,7 @@ Use `GET /v1/admin/courses/101` to read the full record, including `courseDescri
 
 ### Record a grade or remove a course
 
-Send one or more fields from the creation example. This request changes only the grade.
+Send one or more fields from the creation example. Omitted fields keep their values. If any field fails validation, the entire update is rejected. This request changes only the grade.
 
 ```http
 PATCH /v1/admin/courses/101
@@ -363,15 +332,8 @@ Errors use the same JSON format as the account API.
 | 401 | Missing or invalid session, or the associated student no longer exists |
 | 404 | The course does not exist or belongs to another student |
 
-## Development Approach
+## Development approach
 
-Features are developed as complete vertical slices. Each feature should include:
+For each backend feature, update the data model and persistence as needed, implement the business logic and cover it with unit tests. Then expose the Express route, add a request helper and test the full HTTP flow.
 
-1. DataStore types and persistence changes
-2. Business logic
-3. Unit tests
-4. An Express route
-5. A request helper
-6. HTTP integration tests
-
-This keeps each endpoint independently testable before development moves to the next feature.
+For the first frontend feature, use sample records shaped like the [course list response](#list-courses-and-view-details). Include both a pending grade and a zero so the display can be checked before connecting the table to the API.
