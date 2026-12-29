@@ -1,8 +1,5 @@
-// import { useState } from 'react'
-// import heroImg from './assets/hero.png'
-// import reactLogo from './assets/react.svg'
-// import viteLogo from './assets/vite.svg'
 import './App.css'
+import type { ReactNode } from 'react';
 
 interface CourseSummary {
   courseId: number;
@@ -54,7 +51,7 @@ function CourseRow(props: CourseRowProps) {
 
 function App() {
 
-    const comp2521: CourseSummary = {
+    const COMP2521: CourseSummary = {
         courseId: 101,
         courseCode: 'COMP2521',
         courseName: 'Data Structures and Algorithms',
@@ -62,7 +59,7 @@ function App() {
         finalGrade: 79
     };
 
-    const comp1531: CourseSummary = {
+    const COMP1531: CourseSummary = {
         courseId: 102,
         courseCode: 'COMP1531',
         courseName: 'Software Engineering Fundamentals',
@@ -79,7 +76,42 @@ function App() {
         finalGrade: 0
     };
 
-    return (
+
+  const COMP3331: CourseSummary = {
+    courseId: 104,
+    courseCode: 'COMP3331',
+    courseName: 'Computer Networks',
+    courseCredit: 6,
+    finalGrade: 66
+  };
+
+  const courses: CourseSummary[] = [
+    COMP2521,
+    COMP1531,
+    COMP2511,
+    COMP3331
+  ];
+
+  let courseRows: ReactNode;
+
+  if (courses.length === 0) {
+      courseRows = (
+          <tr>
+              <td colSpan={6}>No courses yet</td>
+          </tr>
+      );
+  } else {
+      courseRows = courses.map(course => {
+          return (
+              <CourseRow
+                  key={course.courseId}
+                  course={course}
+              />
+          );
+      });
+  }
+
+  return (
         <div>
             <h1>Course Planner</h1>
             <h2>My Courses</h2>
@@ -87,7 +119,7 @@ function App() {
             <table className="course-table">
                 <thead>
                     <tr>
-                        <td>CourseId</td>
+                        <td>Course ID</td>
                         <th>Course Code</th>
                         <th>Course Name</th>
                         <th>Credits</th>
@@ -97,9 +129,7 @@ function App() {
                 </thead>
 
                 <tbody>
-                    <CourseRow course={comp2521} />
-                    <CourseRow course={comp1531} />
-                    <CourseRow course={COMP2511}/>
+                    {courseRows}
                 </tbody>
             </table>
         </div>
