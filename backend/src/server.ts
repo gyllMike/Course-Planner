@@ -9,34 +9,11 @@ const PORT = 3000;
 
 app.use(express.json());
 
-const courses = [
-    {
-        code: "COMP1511",
-        name: "Programming Fundamentals",
-        uoc: 6
-    },
-    {
-        code: "COMP2521",
-        name: "Data Structures and Algorithms",
-        uoc: 6
-    },
-    {
-        code: "MATH1081",
-        name: "Discrete Mathematics",
-        uoc: 6
-    }
-];
-
 // routes
-
 app.get("/", (req, res) => {
     res.json({
         message: "Course Planner API"
     });
-});
-
-app.get("/courses", (req, res) => {
-    res.json(courses);
 });
 
 ///////////////////////////////////////////////////////////////////////////////
