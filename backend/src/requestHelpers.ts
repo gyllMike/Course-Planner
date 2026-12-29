@@ -263,3 +263,16 @@ export async function requestCourseInfoUpdate(controlUserSessionId: string, cour
         body: await res.json(),
     };
 }
+
+export async function requestCourseRemove(controlUserSessionId: string, courseId: number) {
+    const res = await fetch(`${SERVER_URL}/v1/admin/courses/${courseId}`, {
+        method: 'DELETE',
+        headers: {controlUserSessionId, },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+
+    return {
+        statusCode: res.status,
+        body: await res.json(),
+    };
+}

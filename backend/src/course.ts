@@ -303,3 +303,23 @@ export function courseInfoUpdate(
 
     return {};
 }
+
+export function courseRemove(studentId: number, courseId: number): Record<string, never> {
+
+    const data = getData();
+
+    const isStuExist = data.studentArray.some(f => f.student.studentId === studentId);
+    if (!isStuExist) {
+        throw createHttpError(401, 'Invalid studentId');
+    }
+   
+    const findIdx = data.courseArray.findIndex(i => i.course.courseId === courseId && i.course.studentId === studentId);
+
+    if (findIdx === -1) {
+        throw createHttpError(404, 'Course not found');
+    }
+
+    data.courseArray.splice(findIdx, 1);
+    setData(data);
+    return {};
+}

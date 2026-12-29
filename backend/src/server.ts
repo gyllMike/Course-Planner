@@ -2,7 +2,7 @@ import express, { raw } from "express";
 import { adminAuthLogin, adminAuthLogout, adminAuthRegister, adminStudentUserDetails, adminStudentUserDetailsUpdate, adminStudentUserPasswordUpdate } from "./auth.js";
 import createHttpError from "http-errors";
 import { findStudentIdFromSession } from "./helper.js";
-import { courseCreate, courseInfo, courseInfoUpdate, courseList } from "./course.js";
+import { courseCreate, courseInfo, courseInfoUpdate, courseList, courseRemove } from "./course.js";
 
 const app = express();
 const PORT = 3000;
@@ -324,6 +324,27 @@ app.patch('/v1/admin/courses/:courseId', (req, res) => {
   const updates = req.body;
 
   const result = courseInfoUpdate(studentId, courseId, updates);
+
+  res.status(200).json(result);
+});
+
+
+app.delete('/v1/admin/courses/:courseId', (req, res) => {
+  const controlUserSessionId = req.header('controlUserSessionId');
+
+  if (!controlUserSessionId) {
+    throw createHttpError(401, 'Missing controlUserSessionid');
+  }
+
+  const studentId = findStudentIdFromSession(controlUserSessionId);
+
+  const rawCourseId = req.params.courseId
+  const courseId = Number(rawCourseId);
+  if (!Number.isSafeInteger(courseId)) {
+    throw createHttpError(400, 'Invalid courseId');
+  }
+
+  const result = courseRemove(studentId, courseId);
 
   res.status(200).json(result);
 });

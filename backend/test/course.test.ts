@@ -1,5 +1,5 @@
-import { requestCourseCreate, requestCourseList, requestCourseInfo, requestCourseInfoUpdate, requestAdminAuthLogout } from '../src/requestHelpers.js';
-import { courseCreate, courseList, courseInfo, courseInfoUpdate } from '../src/course.js';
+import { requestCourseCreate, requestCourseList, requestCourseInfo, requestCourseInfoUpdate, requestCourseRemove, requestAdminAuthLogout } from '../src/requestHelpers.js';
+import { courseCreate, courseList, courseInfo, courseInfoUpdate, courseRemove } from '../src/course.js';
 import { adminAuthRegister } from '../src/auth.js';
 import { getData, setData } from '../src/dataStore.js';
 import { findStudentIdFromSession } from '../src/helper.js';
@@ -1172,6 +1172,184 @@ describe('PATCH /v1/admin/courses/:courseId - HTTP layer via requestHelper', () 
         });
         expect(response.status).toBe(400);
         expect(await response.json()).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+});
+
+// Test function courseRemove
+describe('courseRemove tests', () => {
+    let studentId: number;
+    let courseId: number;
+
+    beforeEach(async () => {
+        const register = await adminAuthRegister(
+            'z5678705@unsw.edu.au', 'abc123~!@', 'Alan', 'Guo', 'Computer Science', 20, 'UNSW'
+        );
+        studentId = findStudentIdFromSession(register.controlUserSessionId);
+        courseCreate(studentId, 'Programming', 'COMP1511', 6, null, '', '');
+        courseId = courseCreate(studentId, 'Data Structures', 'COMP2521', 6, 79, 'Trees', 'COMP1511').courseId;
+    });
+
+    test('removes only the selected course and preserves another student\'s matching code', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const otherId = findStudentIdFromSession(other.controlUserSessionId);
+        courseCreate(otherId, 'Data Structures', 'COMP2521', 6, 95, '', '');
+        const before = getData().courseArray;
+        expect(courseRemove(studentId, courseId)).toEqual({});
+        expect(() => courseInfo(studentId, courseId)).toThrow('course not found');
+        expect(getData().courseArray).toEqual([before[0], before[2]]);
+    });
+
+    test('rejects invalid studentId', () => {
+        const before = getData().courseArray;
+        expect(() => courseRemove(-1, courseId)).toThrow('Invalid studentId');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects unknown course', () => {
+        const before = getData().courseArray;
+        expect(() => courseRemove(studentId, courseId + 1)).toThrow('Course not found');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects another student attempting deletion', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const otherId = findStudentIdFromSession(other.controlUserSessionId);
+        const before = getData().courseArray;
+        expect(() => courseRemove(otherId, courseId)).toThrow('Course not found');
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('rejects repeated deletion', () => {
+        courseRemove(studentId, courseId);
+        const before = getData().courseArray;
+        expect(() => courseRemove(studentId, courseId)).toThrow('Course not found');
+        expect(getData().courseArray).toEqual(before);
+    });
+});
+
+// Test DELETE /v1/admin/courses/:courseId
+describe('DELETE /v1/admin/courses/:courseId - HTTP layer via requestHelper', () => {
+    let studentId: number;
+    let courseId: number;
+    let controlUserSessionId: string;
+
+    beforeEach(async () => {
+        const register = await adminAuthRegister(
+            'z5678705@unsw.edu.au', 'abc123~!@', 'Alan', 'Guo', 'Computer Science', 20, 'UNSW'
+        );
+        controlUserSessionId = register.controlUserSessionId;
+        studentId = findStudentIdFromSession(register.controlUserSessionId);
+        courseCreate(studentId, 'Programming', 'COMP1511', 6, null, '', '');
+        courseId = courseCreate(studentId, 'Data Structures', 'COMP2521', 6, 79, 'Trees', 'COMP1511').courseId;
+    });
+
+    test('removes only the selected course and preserves another student\'s matching code', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const otherId = findStudentIdFromSession(other.controlUserSessionId);
+        courseCreate(otherId, 'Data Structures', 'COMP2521', 6, 95, '', '');
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(controlUserSessionId, courseId);
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({});
+        const details = await requestCourseInfo(controlUserSessionId, courseId);
+        expect(details.statusCode).toBe(404);
+        expect(getData().courseArray).toEqual([before[0], before[2]]);
+    });
+
+    test('returns 401 for missing session', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseRemove('', courseId);
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 401 for invalid session', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseRemove('invalid', courseId);
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 401 for logged out session', async () => {
+        const logout = await requestAdminAuthLogout(controlUserSessionId);
+        expect(logout.statusCode).toBe(200);
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(controlUserSessionId, courseId);
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 401 for missing student', async () => {
+        const data = getData();
+        data.studentArray = [];
+        setData(data);
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(controlUserSessionId, courseId);
+        expect(response.statusCode).toBe(401);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for non-numeric courseId', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(controlUserSessionId, NaN);
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for fractional courseId', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(controlUserSessionId, courseId + 0.5);
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 400 for unsafe courseId', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(controlUserSessionId, Number.MAX_SAFE_INTEGER + 1);
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 404 for unknown course', async () => {
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(controlUserSessionId, courseId + 1);
+        expect(response.statusCode).toBe(404);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 404 for another student attempting deletion', async () => {
+        const other = await adminAuthRegister(
+            'z5678706@unsw.edu.au', 'abc123~!@', 'Jack', 'Cheng', 'Computer Science', 20, 'UNSW'
+        );
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(other.controlUserSessionId, courseId);
+        expect(response.statusCode).toBe(404);
+        expect(response.body).toEqual({ error: expect.any(String) });
+        expect(getData().courseArray).toEqual(before);
+    });
+
+    test('returns 404 for repeated deletion', async () => {
+        const first = await requestCourseRemove(controlUserSessionId, courseId);
+        expect(first.statusCode).toBe(200);
+        const before = getData().courseArray;
+        const response = await requestCourseRemove(controlUserSessionId, courseId);
+        expect(response.statusCode).toBe(404);
+        expect(response.body).toEqual({ error: expect.any(String) });
         expect(getData().courseArray).toEqual(before);
     });
 });
