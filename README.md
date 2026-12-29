@@ -28,7 +28,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The server should return `{"message":"UNSW Planner API"}`.
+Open [http://localhost:3000](http://localhost:3000). The server should return `{"message":"Course Planner API"}`.
 
 To try the API, [register a student](#register-a-student) and copy the returned `controlUserSessionId` into the request header of the same name. A new student's first call to `GET /v1/admin/courses/list` returns `{"courses":[]}`.
 

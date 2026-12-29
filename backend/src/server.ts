@@ -31,7 +31,7 @@ const courses = [
 
 app.get("/", (req, res) => {
     res.json({
-        message: "UNSW Planner API"
+        message: "Course Planner API"
     });
 });
 
