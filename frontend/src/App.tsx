@@ -1,139 +1,121 @@
+import { useCallback, useEffect, useState } from 'react'
+import { ApiError, getStudent, logOut, type Student } from './auth'
+import AuthForm from './AuthForm'
+import Icon from './Icon'
+import { labels, type Labels, type Language } from './labels'
 import './App.css'
-import type { ReactNode } from 'react';
 
-interface CourseSummary {
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  courseCredit: number;
-  finalGrade: number | null;
+interface AccountProps {
+  id: string
+  text: Labels
+  onEnd: (expired: boolean) => void
 }
 
-interface CourseRowProps {
-  course: CourseSummary;
-}
+function Account({ id, text, onEnd }: AccountProps) {
+  const [student, setStudent] = useState<Student>()
+  const [unavailable, setUnavailable] = useState(false)
+  const [busy, setBusy] = useState(false)
 
-// 便捷性创捷一个课程栏
-function CourseRow(props: CourseRowProps) {
+  useEffect(() => {
+    const controller = new AbortController()
+    getStudent(id, controller.signal)
+      .then(({ user }) => setStudent(user))
+      .catch(error => {
+        if (controller.signal.aborted) return
+        if (error instanceof ApiError && error.status === 401) onEnd(true)
+        else setUnavailable(true)
+      })
+    return () => controller.abort()
+  }, [id, onEnd])
 
-    const course = props.course;
-
-    let displayGrade: number | string;
-
-    if (course.finalGrade === null) {
-        displayGrade = 'Pending';
-    } else {
-        displayGrade = course.finalGrade;
+  async function signOut() {
+    setBusy(true)
+    try {
+      await logOut(id)
+      onEnd(false)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) onEnd(true)
+      else setUnavailable(true)
+    } finally {
+      setBusy(false)
     }
-
-    function handleViewDetails() {
-        alert(course.courseName);
-    }
-
-    return (
-        <tr>
-            <td>{course.courseId}</td>
-            <td>{course.courseCode}</td>
-            <td>{course.courseName}</td>
-            <td>{course.courseCredit}</td>
-            <td>{displayGrade}</td>
-            <td>
-                <button
-                    type="button"
-                    onClick={handleViewDetails}
-                >
-                    View Details
-                </button>
-            </td>
-        </tr>
-    );
-}
-
-function App() {
-
-    const COMP2521: CourseSummary = {
-        courseId: 101,
-        courseCode: 'COMP2521',
-        courseName: 'Data Structures and Algorithms',
-        courseCredit: 6,
-        finalGrade: 79
-    };
-
-    const COMP1531: CourseSummary = {
-        courseId: 102,
-        courseCode: 'COMP1531',
-        courseName: 'Software Engineering Fundamentals',
-        courseCredit: 6,
-        finalGrade: null
-    };
-
-
-    const COMP2511: CourseSummary = {
-        courseId: 103,
-        courseCode: 'COMP2511	',
-        courseName: 'Object Oriented Design	',
-        courseCredit: 6,
-        finalGrade: 0
-    };
-
-
-  const COMP3331: CourseSummary = {
-    courseId: 104,
-    courseCode: 'COMP3331',
-    courseName: 'Computer Networks',
-    courseCredit: 6,
-    finalGrade: 66
-  };
-
-  const courses: CourseSummary[] = [
-    COMP2521,
-    COMP1531,
-    COMP2511,
-    COMP3331
-  ];
-
-  let courseRows: ReactNode;
-
-  if (courses.length === 0) {
-      courseRows = (
-          <tr>
-              <td colSpan={6}>No courses yet</td>
-          </tr>
-      );
-  } else {
-      courseRows = courses.map(course => {
-          return (
-              <CourseRow
-                  key={course.courseId}
-                  course={course}
-              />
-          );
-      });
   }
 
   return (
-        <div>
-            <h1>Course Planner</h1>
-            <h2>My Courses</h2>
-
-            <table className="course-table">
-                <thead>
-                    <tr>
-                        <td>Course ID</td>
-                        <th>Course Code</th>
-                        <th>Course Name</th>
-                        <th>Credits</th>
-                        <th>Final Grade</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {courseRows}
-                </tbody>
-            </table>
-        </div>
-    );
+    <section className="panel account" aria-live="polite">
+      {student ? (
+        <>
+          <h1>{student.name}</h1>
+          <p>{student.email}</p>
+          <dl>
+            {(['school', 'programName', 'age'] as const).map(key => (
+              <div key={key}><dt>{text[key]}</dt><dd>{student[key]}</dd></div>
+            ))}
+          </dl>
+        </>
+      ) : !unavailable && <p>{text.loading}</p>}
+      {unavailable && <p role="alert" className="error">{text.unavailable}</p>}
+      {!student && unavailable && <button className="primary" onClick={() => location.reload()}>{text.retry}</button>}
+      {(student || unavailable) && (
+        <button className="primary" disabled={busy} onClick={signOut}>
+          {busy ? text.loggingOut : text.logOut}<Icon name="logout" />
+        </button>
+      )}
+    </section>
+  )
 }
 
-export default App;
+const sessionKey = 'controlUserSessionId'
+
+export default function App() {
+  const [language, setLanguage] = useState<Language>(() =>
+    localStorage.getItem('language') === 'zh' ? 'zh' : 'en')
+  const [session, setSession] = useState(() => sessionStorage.getItem(sessionKey))
+  const [expired, setExpired] = useState(false)
+  const register = location.pathname === '/register'
+  const text = labels[language]
+  const title = session ? text.signedIn : register ? text.register : text.logIn
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'
+    document.title = `${title} · Course Planner`
+    localStorage.setItem('language', language)
+  }, [language, title])
+
+  function startSession(id: string) {
+    sessionStorage.setItem(sessionKey, id)
+    if (register) history.replaceState(null, '', '/')
+    setSession(id)
+  }
+
+  const endSession = useCallback((expired: boolean) => {
+    sessionStorage.removeItem(sessionKey)
+    setExpired(expired)
+    setSession(null)
+  }, [])
+
+  return (
+    <div className={register ? 'scene register' : 'scene'}>
+      <header>
+        <div className="brand">
+          <img src="/favicon.svg" width="44" height="40" alt="" />
+          Course Planner
+        </div>
+        <label className="language">
+          <Icon name="globe" />
+          <select aria-label={text.language} value={language}
+            onChange={event => setLanguage(event.target.value as Language)}>
+            <option value="en" lang="en">English</option>
+            <option value="zh" lang="zh-CN">简体中文</option>
+          </select>
+          <Icon name="chevron" />
+        </label>
+      </header>
+      <main>
+        {session ? <Account id={session} text={text} onEnd={endSession} /> : (
+          <AuthForm register={register} text={text} expired={expired} onSuccess={startSession} />
+        )}
+      </main>
+    </div>
+  )
+}

@@ -2,7 +2,7 @@
 
 Course Planner helps students track their courses, credits, requirements and grades. A student can add a course while results are pending, then record a grade without re-entering the course details.
 
-**Milestone 3 is underway.** The Express API supports student accounts and personal courses across 11 endpoints. The React frontend runs independently and currently displays a starter page with a counter. Connecting it to the API is the next stage of development.
+**Milestone 3 is underway.** The React frontend now supports registration, login, profile viewing and logout in English and Simplified Chinese. Personal courses are available through the [course API](#personal-course-api).
 
 [Getting started](#getting-started) · [Checks and tests](#checks-and-tests) · [Roadmap](#roadmap) · [Account API](#account-api) · [Personal course API](#personal-course-api)
 
@@ -18,7 +18,9 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). Click the counter to check that React is responding. The starter page works with the backend stopped.
+Open the local URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). Start the backend below before signing in. Vite forwards `/v1` requests to the API on port 3000.
+
+**Create an account** opens `/register` in a new tab. Registration signs you in there. Refreshing the tab restores the session from `sessionStorage`. Use **Log out** to invalidate the session.
 
 ### Backend
 
@@ -71,7 +73,8 @@ Vitest runs the test files sequentially because they share the same JSON file. T
 
 - [x] Set up React, TypeScript and Vite.
 - [ ] Build a course table with sample data and add filtering.
-- [ ] Connect registration, login, logout and the personal course list to the API.
+- [x] Connect registration, login, profile viewing and logout to the API.
+- [ ] Load the signed-in student's personal courses from the API.
 - [ ] Add course creation, details, editing and deletion.
 - [ ] Test the interface and adapt the layout for smaller screens.
 
@@ -86,9 +89,12 @@ Course-Planner/
 │   ├── src/
 │   │   ├── main.tsx         # Mounts React in the page
 │   │   ├── App.tsx          # Root component
+│   │   ├── AuthForm.tsx     # Login and registration forms
+│   │   ├── auth.ts          # Account API requests
+│   │   ├── practice/        # Original exercises with sample course data
 │   │   ├── App.css          # Component styles
 │   │   └── index.css        # Global styles
-│   └── vite.config.ts       # Vite and React plugin configuration
+│   └── vite.config.ts       # React plugin and local API proxy
 ├── backend/
 │   ├── src/
 │   │   ├── server.ts        # Express routes and error handling
