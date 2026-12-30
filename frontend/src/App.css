@@ -38,7 +38,7 @@ header, .brand, .language, .primary, .reveal, .switch a {
   align-items: center;
 }
 
-header {
+.scene header {
   height: 96px;
   justify-content: space-between;
   padding-inline: clamp(20px, 3.6vw, 76px);
@@ -90,7 +90,7 @@ header {
   stroke-width: 2;
 }
 
-main {
+.scene main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
@@ -117,7 +117,7 @@ main {
   }
 }
 
-h1 {
+.panel h1 {
   width: fit-content;
   position: relative;
   margin: 0 auto 28px;
@@ -127,7 +127,7 @@ h1 {
   font-weight: 650;
 }
 
-h1::after {
+.panel h1::after {
   content: "";
   position: absolute;
   top: -3px;
@@ -315,41 +315,6 @@ input::-ms-reveal {
   color: #f3f2f6e6;
 }
 
-.account {
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.account h1 {
-  font-size: 28px;
-  margin-bottom: 4px;
-}
-
-.account h1::after {
-  display: none;
-}
-
-.account dl {
-  margin-top: 24px;
-}
-
-.account dl div {
-  padding: 10px 0;
-  border-top: 1px solid #ffffff30;
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.account dt, .account > p:not(.error) {
-  color: #f3f2f6dd;
-}
-
-.account dd {
-  font-weight: 600;
-  text-align: right;
-}
-
 @media (min-aspect-ratio: 16/9) {
   .scene::before {
     mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
@@ -360,7 +325,7 @@ input::-ms-reveal {
 }
 
 @media (max-height: 875px) {
-  header {
+  .scene header {
     height: 78px;
   }
 
@@ -373,7 +338,7 @@ input::-ms-reveal {
     --input-height: 46px;
   }
 
-  h1 {
+  .panel h1 {
     font-size: 33px;
     margin-bottom: 22px;
   }
@@ -408,7 +373,7 @@ input::-ms-reveal {
     background-position-x: 48%;
   }
 
-  header {
+  .scene header {
     height: 76px;
   }
 
@@ -427,7 +392,7 @@ input::-ms-reveal {
     width: 106px;
   }
 
-  main {
+  .scene main {
     padding-inline: 16px;
   }
 
@@ -436,12 +401,12 @@ input::-ms-reveal {
     border-radius: 22px;
   }
 
-  h1, .registration h1 {
+  .panel h1, .registration h1 {
     font-size: clamp(24px, 7.5vw, 32px);
     letter-spacing: -.9px;
   }
 
-  h1::after {
+  .panel h1::after {
     width: 21px;
     right: -24px;
   }
@@ -460,7 +425,7 @@ input::-ms-reveal {
 }
 
 @media (max-height: 740px) {
-  header {
+  .scene header {
     height: 66px;
   }
 
@@ -482,7 +447,7 @@ input::-ms-reveal {
     --art-height: clamp(min(72svh, 165vw), 56.25vw, 100svh);
   }
 
-  header {
+  .scene header {
     height: 58px;
   }
 
@@ -491,7 +456,7 @@ input::-ms-reveal {
     --input-height: 42px;
   }
 
-  h1 {
+  .panel h1 {
     margin-bottom: 14px;
     font-size: 25px;
   }

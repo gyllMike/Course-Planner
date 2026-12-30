@@ -108,7 +108,7 @@ app.get('/v1/admin/studentuser/details', (req, res) => {
 
   const studentId = findStudentIdFromSession(controlUserSessionId);
 
-  const result = adminStudentUserDetails(studentId);
+  const result = adminStudentUserDetails(studentId, req.query.includeNameParts === 'true');
 
   res.status(200).json(result);
 

@@ -150,14 +150,17 @@ export async function adminAuthLogin(email: string, password: string): Promise<{
  * returns the full details of a student (control user)
  * 
  * @param studentId - the unique identifier of the student (control user)
+ * @param includeNameParts - Return the original first and last names for editing.
  * 
  * @returns An object containing the student's id, name, email, program name, successful login count and failed password count.
  * @throws {HTTPError} 401 - Error case: if the studentId is invalid.
  */
-export function adminStudentUserDetails(studentId: number): {user: 
+export function adminStudentUserDetails(studentId: number, includeNameParts = false): {user:
     {
         studentId: number;
         name: string;
+        nameFirst?: string;
+        nameLast?: string;
         school: string;
         age: number;
         email: string;
@@ -186,6 +189,7 @@ export function adminStudentUserDetails(studentId: number): {user:
         {
             studentId: userAuth.studentId,
             name:`${userAuth.nameFirst} ${userAuth.nameLast}`,
+            ...(includeNameParts ? { nameFirst: userAuth.nameFirst, nameLast: userAuth.nameLast } : {}),
             age: age,
             school: userAuth.school,
             email: userAuth.email,

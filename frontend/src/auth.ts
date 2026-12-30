@@ -1,3 +1,5 @@
+import { request } from './api'
+
 export interface Credentials {
   email: string
   password: string
@@ -11,34 +13,7 @@ export interface Registration extends Credentials {
   age: number
 }
 
-export interface Student {
-  name: string
-  email: string
-  school: string
-  programName: string
-  age: number
-}
-
-export class ApiError extends Error {
-  status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
-async function request<T>(path: string, options: RequestInit): Promise<T> {
-  const response = await fetch(`/v1/admin/${path}`, {
-    signal: AbortSignal.timeout(15000),
-    ...options,
-  })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new ApiError(response.status, data.error)
-  }
-  return data
-}
+export type Student = Omit<Registration, 'password'>
 
 export function authenticate(details: Credentials | Registration) {
   const action = 'nameFirst' in details ? 'register' : 'login'
@@ -50,9 +25,17 @@ export function authenticate(details: Credentials | Registration) {
 }
 
 export function getStudent(controlUserSessionId: string, signal: AbortSignal) {
-  return request<{ user: Student }>('studentuser/details', {
+  return request<{ user: Student }>('studentuser/details?includeNameParts=true', {
     headers: { controlUserSessionId },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    signal,
+  })
+}
+
+export function updateStudent(controlUserSessionId: string, details: Student) {
+  return request('studentuser/details', {
+    method: 'PUT',
+    headers: { controlUserSessionId, 'Content-Type': 'application/json' },
+    body: JSON.stringify(details),
   })
 }
 

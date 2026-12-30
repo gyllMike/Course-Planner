@@ -1,5 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
-import { ApiError, authenticate, type Registration } from './auth'
+import { ApiError, sessionExpired } from './api'
+import { authenticate, updateStudent, type Registration, type Student } from './auth'
 import type { Labels } from './labels'
 import Icon from './Icon'
 
@@ -27,14 +28,28 @@ function validate(input: HTMLInputElement): keyof Labels | undefined {
   }
 }
 
-interface AuthFormProps {
-  register: boolean
+interface EditProps {
+  id: string
+  student: Student
   text: Labels
+  onSave: (student: Student) => void
+  onExpired: () => void
+}
+
+interface AuthProps {
+  text: Labels
+  mode: 'login' | 'register'
   expired: boolean
   onSuccess: (id: string) => void
 }
 
-export default function AuthForm({ register, text, expired, onSuccess }: AuthFormProps) {
+type StudentFormProps = AuthProps | (EditProps & { mode: 'edit' })
+
+function StudentForm(props: StudentFormProps) {
+  const { text, mode } = props
+  const register = mode === 'register'
+  const editing = mode === 'edit'
+  const expired = !editing && props.expired
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [issue, setIssue] = useState<Issue | null>(expired ? { message: 'expired' } : null)
@@ -57,30 +72,40 @@ export default function AuthForm({ register, text, expired, onSuccess }: AuthFor
 
     const data = new FormData(form)
     const read = (name: Field) => String(data.get(name)).trim()
-    const credentials = { email: read('email'), password: String(data.get('password')) }
-    const details = register ? {
-      ...credentials,
+    const email = read('email')
+    const profile = (): Student => ({
+      email,
       nameFirst: read('nameFirst'),
       nameLast: read('nameLast'),
       school: read('school'),
       programName: read('programName'),
       age: Number(read('age')),
-    } : credentials
+    })
 
     setIssue(null)
     setBusy(true)
     try {
-      const { controlUserSessionId } = await authenticate(details)
-      onSuccess(controlUserSessionId)
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 400) {
-        setIssue({ message: 'unavailable' })
-      } else if (!register) {
-        setIssue({ message: 'invalidLogin' })
-      } else if (error.message === 'Invalid email') {
-        setIssue({ field: 'email', message: 'emailInUse' })
+      if (editing) {
+        const student = profile()
+        await updateStudent(props.id, student)
+        props.onSave(student)
       } else {
-        setIssue({ message: 'invalidRegistration' })
+        const password = String(data.get('password'))
+        const details = register ? { ...profile(), password } : { email, password }
+        const { controlUserSessionId } = await authenticate(details)
+        props.onSuccess(controlUserSessionId)
+      }
+    } catch (error) {
+      if (editing && sessionExpired(error)) {
+        props.onExpired()
+      } else if (!(error instanceof ApiError) || error.status !== 400) {
+        setIssue({ message: 'unavailable' })
+      } else if (mode === 'login') {
+        setIssue({ message: 'invalidLogin' })
+      } else if (/email/i.test(error.message)) {
+        setIssue({ field: 'email', message: editing ? 'emailUnavailable' : 'emailInUse' })
+      } else {
+        setIssue({ message: editing ? 'profileFailed' : 'invalidRegistration' })
       }
     } finally {
       setBusy(false)
@@ -101,6 +126,7 @@ export default function AuthForm({ register, text, expired, onSuccess }: AuthFor
           {name === 'email' && <Icon name="email" />}
           {password && <Icon name="lock" />}
           <input id={name} name={name} type={type} required autoComplete={autoComplete}
+            defaultValue={editing && name !== 'password' ? props.student[name] : undefined}
             min={name === 'age' ? 0 : undefined} placeholder={placeholder}
             aria-invalid={invalid}
             aria-describedby={invalid ? 'field-error' : showHint ? 'password-hint' : undefined} />
@@ -118,33 +144,50 @@ export default function AuthForm({ register, text, expired, onSuccess }: AuthFor
   }
 
   return (
+    <form method="post" noValidate onSubmit={submit} onInput={() => setIssue(null)} aria-busy={busy}>
+      <fieldset disabled={busy}>
+        {mode !== 'login' && (
+          <>
+            <div className="pair">
+              {field('nameFirst', 'Alex', 'given-name')}
+              {field('nameLast', 'Chen', 'family-name')}
+            </div>
+            {field('school', 'University of Sydney', 'organization')}
+            <div className="pair studies">
+              {field('programName', 'Computer Science')}
+              {field('age', '20')}
+            </div>
+          </>
+        )}
+        {field('email', 'you@example.com', editing ? 'email' : 'username')}
+        {!editing && field('password', register ? text.createPassword : text.enterPassword,
+          register ? 'new-password' : 'current-password')}
+      </fieldset>
+      {issue && !issue.field && <p className="error" role="alert">{text[issue.message]}</p>}
+      {editing ? (
+        <div className="form-actions">
+          <a className="secondary" href="#me">{text.cancel}</a>
+          <button className="action" type="submit" disabled={busy}>{busy ? text.saving : text.save}</button>
+        </div>
+      ) : <button className="primary" type="submit" disabled={busy}>
+        {register ? (busy ? text.registering : text.register) : (busy ? text.loggingIn : text.logIn)}
+        {!busy && <Icon name="arrow" />}
+      </button>}
+    </form>
+  )
+}
+
+export function EditStudentForm(props: EditProps) {
+  return <StudentForm mode="edit" {...props} />
+}
+
+export default function AuthForm(props: AuthProps) {
+  const { text, mode } = props
+  const register = mode === 'register'
+  return (
     <section className={register ? 'panel registration' : 'panel'} aria-labelledby="heading">
       <h1 id="heading">{register ? text.register : text.welcome}</h1>
-      <form method="post" noValidate onSubmit={submit} onInput={() => setIssue(null)} aria-busy={busy}>
-        <fieldset disabled={busy}>
-          {register && (
-            <>
-              <div className="pair">
-                {field('nameFirst', 'Alex', 'given-name')}
-                {field('nameLast', 'Chen', 'family-name')}
-              </div>
-              {field('school', 'University of Sydney', 'organization')}
-              <div className="pair studies">
-                {field('programName', 'Computer Science')}
-                {field('age', '20')}
-              </div>
-            </>
-          )}
-          {field('email', 'you@example.com', 'username')}
-          {field('password', register ? text.createPassword : text.enterPassword,
-            register ? 'new-password' : 'current-password')}
-        </fieldset>
-        {issue && !issue.field && <p className="error" role="alert">{text[issue.message]}</p>}
-        <button className="primary" type="submit" disabled={busy}>
-          {register ? (busy ? text.registering : text.register) : (busy ? text.loggingIn : text.logIn)}
-          {!busy && <Icon name="arrow" />}
-        </button>
-      </form>
+      <StudentForm {...props} />
       <p className="switch">
         {register ? text.existingAccount : text.newAccount}{' '}
         {register ? <a href="/">{text.logIn}</a> : (

@@ -2,7 +2,7 @@
 
 Course Planner helps students track their courses, credits, requirements and grades. A student can add a course while results are pending, then record a grade without re-entering the course details.
 
-**Milestone 3 is underway.** The React frontend now supports registration, login, profile viewing and logout in English and Simplified Chinese. Personal courses are available through the [course API](#personal-course-api).
+**Beta 0.1 · Milestone 3 is underway.** Students can register, sign in, add and search their own courses, view course details and edit their profiles. The interface supports English and Simplified Chinese.
 
 [Getting started](#getting-started) · [Checks and tests](#checks-and-tests) · [Roadmap](#roadmap) · [Account API](#account-api) · [Personal course API](#personal-course-api)
 
@@ -21,6 +21,11 @@ npm run dev
 Open the local URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). Start the backend below before signing in. Vite forwards `/v1` requests to the API on port 3000.
 
 **Create an account** opens `/register` in a new tab. Registration signs you in there. Refreshing the tab restores the session from `sessionStorage`. Use **Log out** to invalidate the session.
+
+After signing in, start with the **Guide** or use the navigation bar.
+
+- **My courses** opens the add form when your list is empty. Enter a course code, name and credits. Leave the grade blank for pending results. Search by code or name and open a course card to read its description and requirements.
+- **Profile** lets you edit your name, email, school, program and age. Sign in with the new address after changing your email.
 
 ### Backend
 
@@ -72,10 +77,10 @@ Vitest runs the test files sequentially because they share the same JSON file. T
 ### Milestone 3 progress
 
 - [x] Set up React, TypeScript and Vite.
-- [ ] Build a course table with sample data and add filtering.
-- [x] Connect registration, login, profile viewing and logout to the API.
-- [ ] Load the signed-in student's personal courses from the API.
-- [ ] Add course creation, details, editing and deletion.
+- [x] Connect registration, login, profile viewing, profile editing and logout to the API.
+- [x] Add a bilingual guide and navigation for signed-in students.
+- [x] Load, create, search and view personal courses.
+- [ ] Add course editing and deletion to the interface.
 - [ ] Test the interface and adapt the layout for smaller screens.
 
 The first study planner will let students assign courses to terms, move or remove them, and reopen their saved plan later.
@@ -89,8 +94,13 @@ Course-Planner/
 │   ├── src/
 │   │   ├── main.tsx         # Mounts React in the page
 │   │   ├── App.tsx          # Root component
-│   │   ├── AuthForm.tsx     # Login and registration forms
+│   │   ├── Workspace.tsx    # Guide and signed-in pages
+│   │   ├── AuthForm.tsx     # Login, registration and profile forms
+│   │   ├── Courses.tsx      # Course cards, search and details
+│   │   ├── CourseForm.tsx   # Course creation
+│   │   ├── api.ts           # Shared HTTP requests and errors
 │   │   ├── auth.ts          # Account API requests
+│   │   ├── courseApi.ts     # Course API requests
 │   │   ├── practice/        # Original exercises with sample course data
 │   │   ├── App.css          # Component styles
 │   │   └── index.css        # Global styles
@@ -167,6 +177,8 @@ Successful response:
 ```
 
 ### Get student details
+
+The profile editor uses `GET /v1/admin/studentuser/details?includeNameParts=true` to retrieve the original `nameFirst` and `nameLast` fields alongside `name`. The default response below keeps the combined name.
 
 ```http
 GET /v1/admin/studentuser/details
@@ -342,4 +354,4 @@ Errors use the same JSON format as the account API.
 
 For each backend feature, update the data model and persistence as needed, implement the business logic and cover it with unit tests. Then expose the Express route, add a request helper and test the full HTTP flow.
 
-For the first frontend feature, use sample records shaped like the [course list response](#list-courses-and-view-details). Include both a pending grade and a zero so the display can be checked before connecting the table to the API.
+When testing the course list, check both a pending grade and a recorded zero. A blank grade is sent as `null`, while `0` remains a numeric result.

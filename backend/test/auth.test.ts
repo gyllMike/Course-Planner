@@ -483,6 +483,19 @@ describe('GET /v1/admin/studentuser/details - HTTP layer via requestHelper', () 
         });
     });
 
+    test('returns separate names for editing without splitting compound names', async () => {
+        const { controlUserSessionId } = await adminAuthRegister(
+            'student@example.com', 'student123', 'Mary Ann', 'De Silva', 'Arts', 20, 'UNSW'
+        );
+        const response = await requestAdminStudentUserDetails(controlUserSessionId, true);
+        expect(response.statusCode).toBe(200);
+        expect(response.body.user).toMatchObject({
+            name: 'Mary Ann De Silva',
+            nameFirst: 'Mary Ann',
+            nameLast: 'De Silva',
+        });
+    });
+
     test('returns 401 for invalid controlUserSessionId', async () => {
         const response = await requestAdminStudentUserDetails('-1');
         expect(response.statusCode).toBe(401);

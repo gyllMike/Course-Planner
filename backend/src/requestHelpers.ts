@@ -81,8 +81,9 @@ export async function requestAdminAuthLogin(email: string, password: string) {
  * 
  * @returns The HTTP status code and leith response body
  */
-export async function requestAdminStudentUserDetails(controlUserSessionId: string) {
-    const res = await fetch(SERVER_URL + '/v1/admin/studentuser/details', {
+export async function requestAdminStudentUserDetails(controlUserSessionId: string, includeNameParts = false) {
+    const query = includeNameParts ? '?includeNameParts=true' : '';
+    const res = await fetch(SERVER_URL + '/v1/admin/studentuser/details' + query, {
         method: 'GET',
         headers: { controlUserSessionId },
         signal: AbortSignal.timeout(TIMEOUT_MS),
